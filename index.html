@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>tmux cheatsheet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0c0e0f;
+    --bg2: #131618;
+    --bg3: #1a1e20;
+    --bg4: #222629;
+    --line: #2a2f33;
+    --line2: #363b40;
+    --text: #e2e8ec;
+    --muted: #6b7680;
+    --dim: #3f474e;
+
+    --green: #6ee7b7;
+    --green-dim: #1a3d30;
+    --green-mid: #2d6652;
+
+    --amber: #fbbf24;
+    --amber-dim: #2d2008;
+    --amber-mid: #5a3d0a;
+
+    --blue: #60a5fa;
+    --blue-dim: #0d1f38;
+    --blue-mid: #1e3a5f;
+
+    --purple: #a78bfa;
+    --purple-dim: #1d1538;
+    --purple-mid: #352a6b;
+
+    --coral: #f87171;
+    --coral-dim: #2d0f0f;
+    --coral-mid: #5a1f1f;
+
+    --pink: #f472b6;
+    --pink-dim: #2d0f20;
+    --pink-mid: #5a1f40;
+
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { font-size: 14px; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.04) 2px,
+      rgba(0,0,0,0.04) 4px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  header {
+    padding: 3rem 2.5rem 2rem;
+    border-bottom: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+  }
+
+  header::after {
+    content: 'TMUX';
+    position: absolute;
+    right: -1rem;
+    top: -1.5rem;
+    font-family: var(--font-display);
+    font-size: 10rem;
+    font-weight: 800;
+    color: rgba(255,255,255,0.025);
+    pointer-events: none;
+    user-select: none;
+    line-height: 1;
+  }
+
+  .prompt-prefix {
+    color: var(--green);
+    font-size: 0.9rem;
+    margin-bottom: 0.4rem;
+  }
+
+  h1 {
+    font-family: var(--font-display);
+    font-size: 2.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  h1 span { color: var(--green); }
+
+  .tagline {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 0.6rem;
+    letter-spacing: 0.05em;
+  }
+
+  .prefix-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--bg3);
+    border: 1px solid var(--line2);
+    border-radius: 6px;
+    padding: 0.4rem 0.9rem;
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .prefix-pill kbd {
+    background: var(--bg4);
+    border: 1px solid var(--line2);
+    border-radius: 4px;
+    padding: 2px 8px;
+    color: var(--amber);
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+
+  .controls {
+    padding: 1.25rem 2.5rem;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 200px;
+    max-width: 320px;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 1rem;
+    pointer-events: none;
+    line-height: 1;
+  }
+
+  input[type="text"] {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--line2);
+    border-radius: 6px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    padding: 0.5rem 0.75rem 0.5rem 2.2rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input[type="text"]:focus { border-color: var(--green); }
+  input[type="text"]::placeholder { color: var(--muted); }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .filter-label {
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-right: 0.2rem;
+    flex-shrink: 0;
+  }
+
+  .chip {
+    cursor: pointer;
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    padding: 4px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--line2);
+    background: var(--bg3);
+    color: var(--muted);
+    transition: all 0.14s;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--dim); color: var(--text); }
+
+  .chip.active[data-cat="all"]      { background: var(--bg4); border-color: var(--text); color: var(--text); }
+  .chip.active[data-cat="sessions"] { background: var(--green-dim); border-color: var(--green-mid); color: var(--green); }
+  .chip.active[data-cat="windows"]  { background: var(--blue-dim); border-color: var(--blue-mid); color: var(--blue); }
+  .chip.active[data-cat="panes"]    { background: var(--purple-dim); border-color: var(--purple-mid); color: var(--purple); }
+  .chip.active[data-cat="copy"]     { background: var(--coral-dim); border-color: var(--coral-mid); color: var(--coral); }
+  .chip.active[data-cat="misc"]     { background: var(--amber-dim); border-color: var(--amber-mid); color: var(--amber); }
+  .chip.active[data-cat="tricks"]   { background: var(--pink-dim); border-color: var(--pink-mid); color: var(--pink); }
+
+  .freq-buttons { display: flex; gap: 0.35rem; align-items: center; }
+
+  .freq-btn {
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.72rem;
+    font-family: var(--font-mono);
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line2);
+    background: var(--bg3);
+    color: var(--muted);
+    transition: all 0.14s;
+    user-select: none;
+  }
+  .freq-btn:hover { border-color: var(--dim); }
+  .freq-btn.active.fh { background: rgba(110,231,183,0.1); border-color: var(--green-mid); color: var(--green); }
+  .freq-btn.active.fm { background: rgba(251,191,36,0.1); border-color: var(--amber-mid); color: var(--amber); }
+  .freq-btn.active.fl { background: rgba(107,118,128,0.15); border-color: var(--dim); color: var(--muted); }
+
+  .freq-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+  .freq-dot.h { background: var(--green); }
+  .freq-dot.m { background: var(--amber); }
+  .freq-dot.l { background: var(--muted); }
+
+  .result-count {
+    margin-left: auto;
+    font-size: 0.72rem;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .result-count strong { color: var(--text); }
+
+  main { padding: 1.5rem 2.5rem 4rem; }
+
+  .section { margin-bottom: 2.5rem; }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .section-count {
+    font-size: 0.7rem;
+    color: var(--muted);
+    background: var(--bg3);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 1px 8px;
+  }
+
+  .cat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 0.5rem;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.85rem 1rem;
+    display: flex;
+    gap: 0.75rem;
+    align-items: flex-start;
+    transition: border-color 0.14s, background 0.14s;
+    cursor: default;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    border-radius: 2px 0 0 2px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+
+  .card:hover { background: var(--bg3); border-color: var(--line2); }
+
+  .card[data-cat="sessions"]:hover::before { background: var(--green);  opacity: 1; }
+  .card[data-cat="windows"]:hover::before  { background: var(--blue);   opacity: 1; }
+  .card[data-cat="panes"]:hover::before    { background: var(--purple); opacity: 1; }
+  .card[data-cat="copy"]:hover::before     { background: var(--coral);  opacity: 1; }
+  .card[data-cat="misc"]:hover::before     { background: var(--amber);  opacity: 1; }
+  .card[data-cat="tricks"]:hover::before   { background: var(--pink);   opacity: 1; }
+
+  .card-left {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+    min-width: 100px;
+    max-width: 130px;
+  }
+
+  .kbd {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    background: var(--bg4);
+    border: 1px solid var(--line2);
+    border-radius: 5px;
+    padding: 3px 9px;
+    color: var(--text);
+    text-align: center;
+    word-break: break-all;
+    line-height: 1.4;
+  }
+
+  .cat-sessions .kbd { border-color: var(--green-mid); color: var(--green); }
+  .cat-windows  .kbd { border-color: var(--blue-mid);  color: var(--blue); }
+  .cat-panes    .kbd { border-color: var(--purple-mid);color: var(--purple); }
+  .cat-copy     .kbd { border-color: var(--coral-mid); color: var(--coral); }
+  .cat-misc     .kbd { border-color: var(--amber-mid); color: var(--amber); }
+  .cat-tricks   .kbd { border-color: var(--pink-mid);  color: var(--pink); }
+
+  .card-freq {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.65rem;
+    color: var(--muted);
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .card-right { flex: 1; min-width: 0; }
+
+  .card-desc {
+    font-size: 0.8rem;
+    color: var(--text);
+    line-height: 1.5;
+    margin-bottom: 0.25rem;
+  }
+
+  .card-note {
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.45;
+    font-style: italic;
+  }
+
+  .no-prefix-tag {
+    display: inline-block;
+    font-size: 0.62rem;
+    background: rgba(251,191,36,0.12);
+    border: 1px solid var(--amber-mid);
+    border-radius: 3px;
+    color: var(--amber);
+    padding: 1px 5px;
+    font-style: normal;
+  }
+
+  .card.hidden { display: none; }
+  .section.empty { display: none; }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+    display: none;
+  }
+  .empty-state.visible { display: block; }
+  .empty-state .big { font-size: 2rem; margin-bottom: 0.5rem; }
+  .empty-state p { font-size: 0.82rem; }
+
+  footer {
+    border-top: 1px solid var(--line);
+    padding: 1rem 2.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.72rem;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .card { animation: fadeIn 0.25s ease both; }
+
+  @media (max-width: 640px) {
+    header { padding: 2rem 1.25rem 1.5rem; }
+    h1 { font-size: 1.9rem; }
+    .controls { padding: 1rem 1.25rem; }
+    main { padding: 1rem 1.25rem 3rem; }
+    .grid { grid-template-columns: 1fr; }
+    footer { padding: 0.75rem 1.25rem; }
+    header::after { font-size: 6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="prompt-prefix">$ tmux --cheatsheet</div>
+  <h1>tmux <span>keys</span></h1>
+  <p class="tagline">60+ keybinds &nbsp;·&nbsp; motions &nbsp;·&nbsp; tricks &nbsp;·&nbsp; copy mode &nbsp;·&nbsp; scripting</p>
+  <div class="prefix-pill">
+    Default prefix: <kbd>Ctrl + b</kbd>
+    &nbsp;— press this before every keybind unless marked no-prefix
+  </div>
+</header>
+
+<div class="controls">
+  <div class="search-wrap">
+    <span class="search-icon">&#9906;</span>
+    <input type="text" id="search" placeholder="search keybinds…" autocomplete="off" spellcheck="false" />
+  </div>
+
+  <div class="filter-group">
+    <span class="filter-label">cat</span>
+    <span class="chip active" data-cat="all">all</span>
+    <span class="chip" data-cat="sessions">sessions</span>
+    <span class="chip" data-cat="windows">windows</span>
+    <span class="chip" data-cat="panes">panes</span>
+    <span class="chip" data-cat="copy">copy mode</span>
+    <span class="chip" data-cat="misc">misc</span>
+    <span class="chip" data-cat="tricks">tricks</span>
+  </div>
+
+  <div class="filter-group">
+    <span class="filter-label">freq</span>
+    <div class="freq-buttons">
+      <button class="freq-btn fh active" data-freq="h"><span class="freq-dot h"></span>high</button>
+      <button class="freq-btn fm active" data-freq="m"><span class="freq-dot m"></span>med</button>
+      <button class="freq-btn fl active" data-freq="l"><span class="freq-dot l"></span>low</button>
+    </div>
+  </div>
+
+  <div class="result-count" id="result-count"><strong>—</strong> shown</div>
+</div>
+
+<main id="main">
+  <div class="empty-state" id="empty-state">
+    <div class="big">&#8709;</div>
+    <p>no keybinds match your search</p>
+  </div>
+</main>
+
+<footer>
+  <span>tmux cheatsheet &nbsp;·&nbsp; all binds assume <kbd style="background:var(--bg3);border:1px solid var(--line2);border-radius:3px;padding:1px 6px;color:var(--amber)">Ctrl+b</kbd> prefix unless noted</span>
+  <span>~60 keybinds &nbsp;·&nbsp; sessions &nbsp;·&nbsp; windows &nbsp;·&nbsp; panes &nbsp;·&nbsp; copy &nbsp;·&nbsp; tricks</span>
+</footer>
+
+<script>
+const CATS = [
+  { id: 'sessions', label: 'Sessions',  color: '#6ee7b7' },
+  { id: 'windows',  label: 'Windows',   color: '#60a5fa' },
+  { id: 'panes',    label: 'Panes',     color: '#a78bfa' },
+  { id: 'copy',     label: 'Copy Mode', color: '#f87171' },
+  { id: 'misc',     label: 'Misc',      color: '#fbbf24' },
+  { id: 'tricks',   label: 'Tricks',    color: '#f472b6' },
+];
+
+const DATA = [
+  { key:'d',                     freq:'h', cat:'sessions', desc:'Detach from current session',                    note:'Session stays alive in background; rejoin anytime with tmux attach',               noprefix:false },
+  { key:'$',                     freq:'h', cat:'sessions', desc:'Rename current session',                         note:'Useful when managing multiple named sessions',                                     noprefix:false },
+  { key:'s',                     freq:'h', cat:'sessions', desc:'List &amp; switch sessions interactively',       note:'Arrow keys + Enter to switch; shows a full session tree',                          noprefix:false },
+  { key:'(',                     freq:'m', cat:'sessions', desc:'Switch to previous session',                     note:'',                                                                                 noprefix:false },
+  { key:')',                     freq:'m', cat:'sessions', desc:'Switch to next session',                         note:'',                                                                                 noprefix:false },
+  { key:'L',                     freq:'m', cat:'sessions', desc:'Switch to last (most recently used) session',    note:'Great for toggling between two sessions quickly',                                  noprefix:false },
+  { key:'tmux new -s name',      freq:'h', cat:'sessions', desc:'Create a new named session',                     note:'Run in shell; -s gives it a recognisable name',                                   noprefix:true },
+  { key:'tmux attach -t name',   freq:'h', cat:'sessions', desc:'Attach to an existing session',                  note:'-t targets by session name or index',                                             noprefix:true },
+  { key:'tmux ls',               freq:'h', cat:'sessions', desc:'List all active sessions',                       note:'Quick overview before attaching',                                                  noprefix:true },
+  { key:'tmux kill-session -t',  freq:'l', cat:'sessions', desc:'Kill a specific session',                        note:'Permanently destroys session and all its windows/panes',                          noprefix:true },
+
+  { key:'c',                     freq:'h', cat:'windows',  desc:'Create a new window',                            note:'',                                                                                 noprefix:false },
+  { key:',',                     freq:'h', cat:'windows',  desc:'Rename current window',                          note:'Keep windows named for easy navigation',                                           noprefix:false },
+  { key:'n',                     freq:'h', cat:'windows',  desc:'Switch to next window',                          note:'',                                                                                 noprefix:false },
+  { key:'p',                     freq:'h', cat:'windows',  desc:'Switch to previous window',                      note:'',                                                                                 noprefix:false },
+  { key:'0 – 9',                 freq:'h', cat:'windows',  desc:'Switch to window by number',                     note:'Ctrl+b 2 jumps directly to window 2',                                             noprefix:false },
+  { key:'w',                     freq:'h', cat:'windows',  desc:'List windows interactively',                     note:'Navigate with arrows + Enter; shows all windows in tree',                         noprefix:false },
+  { key:'l',                     freq:'m', cat:'windows',  desc:'Switch to last (previous) window',               note:'Toggle between two windows quickly',                                               noprefix:false },
+  { key:'&amp;',                 freq:'m', cat:'windows',  desc:'Kill current window',                            note:'Prompts for confirmation before closing',                                          noprefix:false },
+  { key:'f',                     freq:'m', cat:'windows',  desc:'Find window by name (search)',                   note:'Useful when you have many windows open',                                           noprefix:false },
+  { key:'.',                     freq:'l', cat:'windows',  desc:'Move window — prompts for new index',            note:'Re-order windows in the status bar',                                               noprefix:false },
+  { key:"'",                     freq:'l', cat:'windows',  desc:'Switch to window by index (prompt)',             note:'For windows beyond 0–9',                                                          noprefix:false },
+
+  { key:'%',                     freq:'h', cat:'panes',    desc:'Split pane vertically (side by side)',           note:'Creates a new pane to the right',                                                  noprefix:false },
+  { key:'"',                     freq:'h', cat:'panes',    desc:'Split pane horizontally (top / bottom)',         note:'Creates a new pane below',                                                         noprefix:false },
+  { key:'arrow keys',            freq:'h', cat:'panes',    desc:'Move focus to pane in that direction',           note:'Most common pane navigation — press after prefix',                                 noprefix:false },
+  { key:'x',                     freq:'h', cat:'panes',    desc:'Kill current pane',                              note:'Prompts for confirmation; kills the shell process inside',                         noprefix:false },
+  { key:'z',                     freq:'h', cat:'panes',    desc:'Zoom / unzoom pane (fullscreen toggle)',         note:'Status bar shows [Z] when zoomed — great for focusing',                            noprefix:false },
+  { key:'o',                     freq:'m', cat:'panes',    desc:'Cycle through panes in current window',          note:'',                                                                                 noprefix:false },
+  { key:';',                     freq:'m', cat:'panes',    desc:'Switch to last active pane',                     note:'Toggle between two panes quickly',                                                 noprefix:false },
+  { key:'q',                     freq:'m', cat:'panes',    desc:'Show pane numbers, type number to jump',         note:'Numbers disappear after ~1 second — type fast!',                                   noprefix:false },
+  { key:'!',                     freq:'m', cat:'panes',    desc:'Break pane out into its own window',             note:'Promotes a pane to a standalone window',                                           noprefix:false },
+  { key:'{',                     freq:'m', cat:'panes',    desc:'Swap current pane with previous',                note:'',                                                                                 noprefix:false },
+  { key:'}',                     freq:'m', cat:'panes',    desc:'Swap current pane with next',                    note:'',                                                                                 noprefix:false },
+  { key:'Ctrl + arrow',          freq:'m', cat:'panes',    desc:'Resize pane in that direction (1 cell)',         note:'Hold Ctrl and press arrow repeatedly to resize',                                   noprefix:false },
+  { key:'Alt + arrow',           freq:'m', cat:'panes',    desc:'Resize pane in that direction (5 cells)',        note:'Faster than Ctrl+arrow for larger adjustments',                                   noprefix:false },
+  { key:'Space',                 freq:'l', cat:'panes',    desc:'Cycle through built-in pane layouts',            note:'even-h, even-v, main-h, main-v, tiled',                                           noprefix:false },
+  { key:'E',                     freq:'l', cat:'panes',    desc:'Spread panes out evenly',                        note:'Equalizes pane sizes across current window',                                       noprefix:false },
+  { key:'Alt + 1 – 5',           freq:'l', cat:'panes',    desc:'Set specific layout directly',                   note:'1=even-h, 2=even-v, 3=main-h, 4=main-v, 5=tiled',                                noprefix:false },
+
+  { key:'[',                     freq:'h', cat:'copy',     desc:'Enter copy mode',                                note:'Set mode-keys vi in config for vi-style navigation',                               noprefix:false },
+  { key:'q',                     freq:'h', cat:'copy',     desc:'Exit copy mode',                                 note:'Press inside copy mode — no prefix needed',                                        noprefix:true  },
+  { key:'Space (vi)',             freq:'h', cat:'copy',     desc:'Start text selection',                           note:'Then move cursor with hjkl or arrows to extend',                                   noprefix:true  },
+  { key:'Enter (vi)',             freq:'h', cat:'copy',     desc:'Copy selection and exit copy mode',              note:'Text saved to tmux internal paste buffer',                                         noprefix:true  },
+  { key:']',                     freq:'h', cat:'copy',     desc:'Paste most recent buffer',                       note:'Pastes tmux buffer; use xclip/pbpaste for OS clipboard',                           noprefix:false },
+  { key:'=',                     freq:'m', cat:'copy',     desc:'Choose from list of all paste buffers',          note:'Useful when you have accumulated multiple copies',                                  noprefix:false },
+  { key:'/ (vi)',                 freq:'m', cat:'copy',     desc:'Search forward in copy mode',                    note:'n / N for next / previous match',                                                  noprefix:true  },
+  { key:'? (vi)',                 freq:'m', cat:'copy',     desc:'Search backward in copy mode',                   note:'',                                                                                 noprefix:true  },
+  { key:'g (vi)',                 freq:'m', cat:'copy',     desc:'Jump to top of scrollback buffer',               note:'',                                                                                 noprefix:true  },
+  { key:'G (vi)',                 freq:'m', cat:'copy',     desc:'Jump to bottom of scrollback buffer',            note:'',                                                                                 noprefix:true  },
+  { key:'Page Up / Down',        freq:'m', cat:'copy',     desc:'Scroll up / down by one screen',                 note:'Ctrl+b PageUp also enters copy mode automatically',                                noprefix:false },
+  { key:'y (vi)',                 freq:'m', cat:'copy',     desc:'Yank selection without exiting copy mode',       note:'Requires custom binding or tmux 3.2+; keeps cursor active',                       noprefix:true  },
+  { key:'#',                     freq:'l', cat:'copy',     desc:'List all paste buffers',                         note:'',                                                                                 noprefix:false },
+
+  { key:':',                     freq:'h', cat:'misc',     desc:'Open tmux command prompt',                       note:'Run any command: :new-window, :split-window -h, :set-option …',                   noprefix:false },
+  { key:'?',                     freq:'h', cat:'misc',     desc:'List all current keybindings',                   note:'Press q to close; your live in-terminal reference',                                noprefix:false },
+  { key:'t',                     freq:'m', cat:'misc',     desc:'Show a big clock in current pane',               note:'Press any key to close it',                                                        noprefix:false },
+  { key:'r',                     freq:'m', cat:'misc',     desc:'Reload config (if bound in .tmux.conf)',          note:'Bind with: bind r source-file ~/.tmux.conf \\; display "reloaded"',              noprefix:false },
+  { key:'~',                     freq:'l', cat:'misc',     desc:'Show tmux message log',                          note:'Useful for debugging hooks or display-message output',                             noprefix:false },
+  { key:'Ctrl + z',              freq:'l', cat:'misc',     desc:'Suspend the tmux client',                        note:'No prefix — sends client to background; fg to restore',                           noprefix:true  },
+  { key:'m',                     freq:'l', cat:'misc',     desc:'Mark a pane (set named mark)',                    note:'Used with select-pane -m for target referencing',                                  noprefix:false },
+  { key:'M',                     freq:'l', cat:'misc',     desc:'Clear pane mark',                                note:'',                                                                                 noprefix:false },
+  { key:'i',                     freq:'l', cat:'misc',     desc:'Show brief info about current window',           note:'',                                                                                 noprefix:false },
+
+  { key:'set -g mouse on',               freq:'h', cat:'tricks', desc:'Enable mouse support in .tmux.conf',              note:'Click-to-focus panes, drag to resize, scroll wheel in copy mode',           noprefix:true  },
+  { key:'setw -g mode-keys vi',          freq:'h', cat:'tricks', desc:'Use vi keys in copy mode (.tmux.conf)',            note:'Enables hjkl navigation, v to select, y to yank, p to paste',              noprefix:true  },
+  { key:'Ctrl+b Ctrl+b',                 freq:'m', cat:'tricks', desc:'Send prefix to inner (nested) tmux session',      note:'Essential when SSH\'d into a machine running tmux inside tmux',             noprefix:false },
+  { key:':setw synchronize-panes on',    freq:'m', cat:'tricks', desc:'Type in ALL panes simultaneously',                 note:'Incredible for multi-server commands; turn off with …panes off',           noprefix:false },
+  { key:'tmux send-keys -t s:w.p',       freq:'m', cat:'tricks', desc:'Send keys to any pane from shell script',         note:'Automate workflows: tmux send-keys -t dev:0.0 "npm start" Enter',          noprefix:true  },
+  { key:'tmux new -s name -n win cmd',   freq:'m', cat:'tricks', desc:'Create session + named window + run cmd in one',  note:'e.g. tmux new -s dev -n server "npm start" — perfect for startup scripts', noprefix:true  },
+  { key:':choose-tree',                  freq:'m', cat:'tricks', desc:'Full tree of all sessions / windows / panes',     note:'Navigate hierarchically; more powerful than :choose-session',               noprefix:false },
+  { key:'set -g history-limit 50000',    freq:'m', cat:'tricks', desc:'Increase scrollback buffer size (.tmux.conf)',     note:'Default is 2000; bigger = more copy-mode history',                         noprefix:true  },
+  { key:':pipe-pane -o \'cat >> log\'',  freq:'l', cat:'tricks', desc:'Log all pane output to a file',                   note:'Audit trails, debugging; :pipe-pane (no args) to stop',                    noprefix:false },
+  { key:':respawn-pane -k',              freq:'l', cat:'tricks', desc:'Kill and restart pane\'s shell / command',        note:'Useful for dev servers without destroying the pane layout',                 noprefix:false },
+  { key:':move-pane -t target',          freq:'l', cat:'tricks', desc:'Move a pane to another window',                   note:'Restructure your layout without losing pane state',                         noprefix:false },
+  { key:':display-message \'#{...}\'',   freq:'l', cat:'tricks', desc:'Print tmux format string variables',               note:'Debug configs; useful vars: session_name, window_index, pane_id',         noprefix:false },
+  { key:'prefix Ctrl+s / Ctrl+r',        freq:'m', cat:'tricks', desc:'tmux-resurrect: save / restore sessions',         note:'Third-party plugin; persists sessions across reboots',                     noprefix:false },
+];
+
+let activeCat   = 'all';
+let activeFreqs = new Set(['h','m','l']);
+
+const mainEl   = document.getElementById('main');
+const emptyEl  = document.getElementById('empty-state');
+const countEl  = document.getElementById('result-count');
+const searchEl = document.getElementById('search');
+
+function buildSections() {
+  CATS.forEach(cat => {
+    const section = document.createElement('div');
+    section.className = 'section';
+    section.id = 'section-' + cat.id;
+
+    section.innerHTML = `
+      <div class="section-header">
+        <span class="cat-dot" style="background:${cat.color}"></span>
+        <span class="section-title" style="color:${cat.color}">${cat.label}</span>
+        <span class="section-count" id="count-${cat.id}">0</span>
+      </div>
+      <div class="grid" id="grid-${cat.id}"></div>
+    `;
+    mainEl.insertBefore(section, emptyEl);
+  });
+
+  DATA.forEach((d, i) => {
+    const card = document.createElement('div');
+    card.className = `card cat-${d.cat}`;
+    card.dataset.cat    = d.cat;
+    card.dataset.freq   = d.freq;
+    card.dataset.search = (d.key + ' ' + d.desc + ' ' + d.note + ' ' + d.cat).toLowerCase().replace(/&amp;/g,'&').replace(/&lt;/g,'<');
+    card.style.animationDelay = (i * 6) + 'ms';
+
+    const freqLabel = d.freq === 'h' ? 'high' : d.freq === 'm' ? 'med' : 'low';
+    const freqColor = d.freq === 'h' ? 'var(--green)' : d.freq === 'm' ? 'var(--amber)' : 'var(--muted)';
+
+    card.innerHTML = `
+      <div class="card-left">
+        <span class="kbd">${d.key}</span>
+        <div class="card-freq">
+          <span class="freq-dot ${d.freq}" style="background:${freqColor}"></span>
+          <span style="color:${freqColor}">${freqLabel}</span>
+          ${d.noprefix ? '<span class="no-prefix-tag">no-prefix</span>' : ''}
+        </div>
+      </div>
+      <div class="card-right">
+        <div class="card-desc">${d.desc}</div>
+        ${d.note ? `<div class="card-note">${d.note}</div>` : ''}
+      </div>
+    `;
+
+    document.getElementById('grid-' + d.cat).appendChild(card);
+  });
+}
+
+function applyFilters() {
+  const q = searchEl.value.trim().toLowerCase();
+  let total = 0;
+
+  CATS.forEach(cat => {
+    const grid    = document.getElementById('grid-' + cat.id);
+    const section = document.getElementById('section-' + cat.id);
+    const badge   = document.getElementById('count-' + cat.id);
+    let visible   = 0;
+
+    grid.querySelectorAll('.card').forEach(card => {
+      const ok =
+        (activeCat === 'all' || card.dataset.cat === activeCat) &&
+        activeFreqs.has(card.dataset.freq) &&
+        (!q || card.dataset.search.includes(q));
+
+      card.classList.toggle('hidden', !ok);
+      if (ok) visible++;
+    });
+
+    badge.textContent = visible;
+    section.classList.toggle('empty', visible === 0);
+    total += visible;
+  });
+
+  countEl.innerHTML = `<strong>${total}</strong> shown`;
+  emptyEl.classList.toggle('visible', total === 0);
+}
+
+document.querySelectorAll('.chip[data-cat]').forEach(chip => {
+  chip.addEventListener('click', () => {
+    activeCat = chip.dataset.cat;
+    document.querySelectorAll('.chip[data-cat]').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    applyFilters();
+  });
+});
+
+document.querySelectorAll('.freq-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const f = btn.dataset.freq;
+    if (activeFreqs.has(f)) {
+      if (activeFreqs.size > 1) { activeFreqs.delete(f); btn.classList.remove('active'); }
+    } else {
+      activeFreqs.add(f); btn.classList.add('active');
+    }
+    applyFilters();
+  });
+});
+
+searchEl.addEventListener('input', applyFilters);
+
+buildSections();
+applyFilters();
+</script>
+</body>
+</html>
